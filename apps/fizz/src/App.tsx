@@ -20,7 +20,10 @@ type Screen =
   | { k: 'club'; id: string }
   | { k: 'thread'; id: string }
 
-const embed = new URLSearchParams(window.location.search).has('embed')
+const params = new URLSearchParams(window.location.search)
+const embed = params.has('embed')
+/** `?phone`: just the app screen at device size, for a device frame on the portfolio. */
+const phone = params.has('phone')
 const ROOT: Screen = { k: 'root' }
 const FRESH_STACKS = (): Record<Tab, Screen[]> => ({ home: [ROOT], discover: [ROOT], market: [ROOT], messages: [ROOT], profile: [ROOT] })
 
@@ -335,7 +338,7 @@ export default function App() {
   ]
 
   return (
-    <div className={`page ${embed ? 'embed' : ''}`}>
+    <div className={`page ${embed ? 'embed' : ''} ${phone ? 'phone-mode' : ''}`}>
       <aside className="side">
         <div className="brand">
           <div className="logo">
@@ -411,7 +414,7 @@ export default function App() {
         </nav>
       </div>
 
-      {!embed && (
+      {!embed && !phone && (
         <footer className="credits">
           Concept redesign by Pierre, Candace & Andrew (marketplace by Andrew). Not affiliated with Fizz; seller details, offers and messages are simulated.
         </footer>

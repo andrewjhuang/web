@@ -2294,3 +2294,37 @@ input[type='range'] {
   padding: 0;
   gap: 0;
 }
+
+/* `?phone`: the app screen alone at device size. The portfolio's device frame
+   draws the status bar, island and home indicator on top, so leave room for them. */
+.page.phone-mode {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.page.phone-mode .side {
+  display: none;
+}
+
+.page.phone-mode .phone {
+  width: 100vw;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.page.phone-mode .statusbar {
+  height: 54px;
+}
+
+.page.phone-mode .statusbar > * {
+  visibility: hidden;
+}
+
+.page.phone-mode .tabbar {
+  height: 88px;
+  padding-bottom: 26px;
+}
