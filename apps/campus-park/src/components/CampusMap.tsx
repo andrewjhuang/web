@@ -1,64 +1,39 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LOTS, ME, type Lot } from '../data'
+import { ROUTES } from '../routes'
 import { freeIn, status, STATUS_COLOR, type Spaces } from '../sensors'
 
+/** Visible map window, in map units (1 unit = 1 CSS px at zoom 15). */
 export const MAP_W = 390
 export const MAP_H = 620
 
-// Deterministic pseudo-random so buildings don't move between renders.
-function rng(seed: number) {
-  return () => {
-    seed = (seed * 16807) % 2147483647
-    return (seed - 1) / 2147483646
-  }
+// Real basemap: OpenStreetMap, rendered once at zoom 16 and stitched into /campus-map.jpg (2 px per map unit).
+// Map units are Web Mercator pixels at zoom 15; the image covers this box.
+const Z = 15
+const TILE = 256
+const minX = 1347192.739
+const minY = 3252256.630
+const W = 680.635
+const H = 984.923
+
+/** Web Mercator: lat/lng to world pixels at zoom Z. */
+function project(lat: number, lng: number) {
+  const n = TILE * 2 ** Z
+  const s = Math.sin((lat * Math.PI) / 180)
+  return { x: ((lng + 180) / 360) * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n }
 }
 
-/** East–west streets the route can follow (y), and Lasuen St running south from the Oval (x = 196). */
-const EW = [132, 250, 372, 520]
-
-const STREETS: { d: string; name?: string; lx?: number; ly?: number; rot?: number }[] = [
-  { d: 'M70 0 L196 152', name: 'Palm Dr', lx: 118, ly: 66, rot: 50 },
-  { d: 'M196 152 L196 600', name: 'Lasuen St', lx: 202, ly: 486, rot: 90 },
-  { d: 'M0 132 C 120 118, 280 118, 390 140', name: 'Campus Dr', lx: 30, ly: 125 },
-  { d: 'M20 250 L380 250' },
-  { d: 'M10 372 L380 372', name: 'Serra St', lx: 250, ly: 366 },
-  { d: 'M120 520 L390 520', name: 'Campus Dr', lx: 330, ly: 514 },
-  { d: 'M72 132 L72 470', name: 'Santa Teresa St', lx: 78, ly: 300, rot: 90 },
-  { d: 'M350 140 L350 520', name: 'Escondido Rd', lx: 356, ly: 430, rot: 90 },
-  { d: 'M240 60 L340 60 L370 0', name: 'Galvez St', lx: 262, ly: 54 },
-  { d: 'M280 520 L280 620' },
-]
-
-const LAKE = 'M14 600 C 6 530, 50 478, 112 486 S 160 560, 118 604 S 30 630, 14 600 Z'
-const STADIUM = { cx: 326, cy: 178, rx: 30, ry: 22 }
-
-function blocked(x: number, y: number, w: number, h: number) {
-  const pad = 6
-  const hits = (ax: number, ay: number, aw: number, ah: number) => x < ax + aw + pad && x + w > ax - pad && y < ay + ah + pad && y + h > ay - pad
-  return (
-    LOTS.some((l) => hits(l.x, l.y - 20, l.w, l.h + 20)) ||
-    hits(0, 470, 170, 150) || // lake
-    hits(160, 150, 72, 200) || // oval + quad
-    hits(STADIUM.cx - STADIUM.rx, STADIUM.cy - STADIUM.ry, STADIUM.rx * 2, STADIUM.ry * 2)
-  )
+/** Map units for a lat/lng (origin at the image's top left). */
+const at = (lat: number, lng: number) => {
+  const p = project(lat, lng)
+  return { x: p.x - minX, y: p.y - minY }
 }
 
-function buildings() {
-  const r = rng(7)
-  const out: { x: number; y: number; w: number; h: number }[] = []
-  for (let i = 0; i < 400 && out.length < 80; i++) {
-    const w = 10 + r() * 22
-    const h = 8 + r() * 18
-    const x = 6 + r() * (MAP_W - 12 - w)
-    const y = 6 + r() * (MAP_H - 12 - h)
-    if (blocked(x, y, w, h)) continue
-    // Keep buildings off the street grid.
-    if (EW.some((ry) => y < ry + 8 && y + h > ry - 8) || [72, 196, 350].some((rx) => x < rx + 8 && x + w > rx - 8)) continue
-    if (out.some((b) => x < b.x + b.w + 4 && x + w > b.x - 4 && y < b.y + b.h + 4 && y + h > b.y - 4)) continue
-    out.push({ x, y, w, h })
-  }
-  return out
-}
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+const clampPan = (p: { x: number; y: number }) => ({ x: clamp(p.x, 0, W - MAP_W), y: clamp(p.y, 0, H - MAP_H) })
+
+/** Pan so a point sits horizontally centered, `top` units from the window's top. */
+const panTo = (pt: { x: number; y: number }, top: number) => clampPan({ x: pt.x - MAP_W / 2, y: pt.y - top })
 
 export function CampusMap({
   spaces,
@@ -74,90 +49,116 @@ export function CampusMap({
   onSelect: (id: string) => void
   route?: Lot | null
 }) {
-  const blds = useMemo(buildings, [])
-  // With a sheet open, slide the map up so the focused lot sits in the visible top half.
-  const focus = LOTS.find((l) => l.id === selected)
-  const shift = focus ? Math.min(420, Math.max(0, focus.y - 140)) : 0
+  const me = useMemo(() => at(ME.lat, ME.lng), [])
+  const [pan, setPan] = useState(() => panTo(me, MAP_H * 0.45))
+  const [dragging, setDragging] = useState(false)
+  const drag = useRef<{ sx: number; sy: number; px: number; py: number; moved: boolean; scale: number } | null>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+
+  // With a sheet open, bring the focused lot into the visible top part; while navigating, frame the route.
+  useEffect(() => {
+    const id = selected ?? route?.id
+    const lot = LOTS.find((l) => l.id === id)
+    if (!lot) return
+    const p = at(lot.lat, lot.lng)
+    if (route) setPan(panTo({ x: (p.x + me.x) / 2, y: (p.y + me.y) / 2 }, MAP_H * 0.32))
+    else setPan(panTo(p, 150))
+  }, [selected, route, me])
+
+  const onDown = (e: React.PointerEvent) => {
+    const r = svgRef.current?.getBoundingClientRect()
+    // The viewBox uses "slice", so one map unit is max(sx, sy) screen px.
+    const scale = r ? Math.max(r.width / MAP_W, r.height / MAP_H) : 1
+    drag.current = { sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y, moved: false, scale }
+  }
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    const dx = (e.clientX - d.sx) / d.scale
+    const dy = (e.clientY - d.sy) / d.scale
+    if (!d.moved && Math.hypot(dx, dy) > 4) {
+      d.moved = true
+      setDragging(true)
+      ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+    }
+    if (d.moved) setPan(clampPan({ x: d.px - dx, y: d.py - dy }))
+  }
+  const onUp = () => {
+    // Let the click that ends a drag see `moved` before clearing it.
+    setTimeout(() => (drag.current = null), 0)
+    setDragging(false)
+  }
+  const tap = (id: string) => {
+    if (drag.current?.moved) return
+    onSelect(id)
+  }
 
   return (
-    <svg className="map" viewBox={`0 0 ${MAP_W} ${MAP_H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Stanford campus map of parking lots">
-      <rect width={MAP_W} height={MAP_H} fill="#f4f2df" />
-      <g className="pan" style={{ transform: `translateY(${-shift}px)` }}>
-        {/* Green spaces */}
-        <rect x="90" y="196" width="64" height="40" rx="6" fill="#cfe8b0" />
-        <rect x="248" y="428" width="86" height="40" rx="6" fill="#cfe8b0" />
-        <ellipse cx="196" cy="196" rx="28" ry="38" fill="#bfe09c" />
-        <ellipse {...STADIUM} fill="#cfe8b0" stroke="#b9d79a" strokeWidth="3" />
-        <path d={LAKE} fill="#bcb6f2" />
+    <div className="map-wrap">
+      <svg
+        ref={svgRef}
+        className={`map ${dragging ? 'dragging' : ''}`}
+        viewBox={`0 0 ${MAP_W} ${MAP_H}`}
+        preserveAspectRatio="xMidYMid slice"
+        role="img"
+        aria-label="Map of Stanford campus with parking lots"
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+      >
+        <rect width={MAP_W} height={MAP_H} fill="#f2efe9" />
+        <g className="pan" style={{ transform: `translate(${-pan.x}px, ${-pan.y}px)` }}>
+          <image href="/campus-map.jpg" x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
 
-        {STREETS.map((s) => (
-          <g key={s.d}>
-            <path d={s.d} stroke="#e4e0c8" strokeWidth="11" fill="none" />
-            <path d={s.d} stroke="#fff" strokeWidth="8" fill="none" />
-          </g>
-        ))}
-        {blds.map((b, i) => (
-          <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx="2" fill="#d8d8d4" />
-        ))}
+          {route && <Route lot={route} />}
 
-        {/* Main Quad */}
-        <rect x="168" y="284" width="56" height="54" rx="3" fill="#cfcac0" />
-        <rect x="180" y="296" width="32" height="30" fill="#f4f2df" />
-
-        {STREETS.filter((s) => s.name).map((s) => (
-          <text key={s.d} x={s.lx} y={s.ly} className="street-label" transform={s.rot ? `rotate(${s.rot} ${s.lx} ${s.ly})` : undefined}>
-            {s.name}
-          </text>
-        ))}
-        <text x="196" y="352" textAnchor="middle" className="map-label">Main Quad</text>
-        <text x="196" y="200" textAnchor="middle" className="map-label">The Oval</text>
-        <text x={STADIUM.cx} y={STADIUM.cy + 3} textAnchor="middle" className="map-label">Stadium</text>
-        <text x="66" y="560" className="map-label">Lake Lagunita</text>
-        <text x="300" y="604" textAnchor="middle" className="map-label">Escondido Village</text>
-
-        {route && <Route lot={route} />}
-
-        {LOTS.map((lot) => {
-          const idx = usable[lot.id]
-          const free = freeIn(spaces[lot.id], idx)
-          const st = idx.length ? status(free, idx.length) : 'full'
-          const isSel = selected === lot.id
-          return (
-            <g
-              key={lot.id}
-              className={`lot ${isSel ? 'selected' : ''} ${idx.length ? '' : 'disallowed'}`}
-              onClick={() => onSelect(lot.id)}
-              role="button"
-              tabIndex={0}
-              aria-label={`${lot.name}: ${idx.length ? `${free} open for you` : 'not valid for your permit'}`}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(lot.id)}
-            >
-              <rect x={lot.x} y={lot.y} width={lot.w} height={lot.h} rx="4" fill={idx.length ? STATUS_COLOR[st] : '#eceef2'} className="lot-shape" />
-              {lot.garage && <path d={`M${lot.x + 6} ${lot.y + lot.h - 6} L${lot.x + lot.w - 6} ${lot.y + 6}`} stroke="#fff" strokeOpacity=".5" strokeWidth="2" />}
-              <g transform={`translate(${lot.x + lot.w / 2} ${lot.y - 9})`} className="lot-pin">
-                <rect x="-15" y="-10" width="30" height="18" rx="9" fill="#fff" stroke={idx.length ? STATUS_COLOR[st] : '#b9bcc6'} strokeWidth="2" />
-                <text textAnchor="middle" y="3.5" className="lot-count">
-                  {idx.length ? free : '–'}
-                </text>
+          {LOTS.map((lot) => {
+            const idx = usable[lot.id]
+            const free = freeIn(spaces[lot.id], idx)
+            const st = idx.length ? status(free, idx.length) : 'full'
+            const isSel = selected === lot.id
+            const p = at(lot.lat, lot.lng)
+            const color = idx.length ? STATUS_COLOR[st] : '#b9bcc6'
+            return (
+              <g
+                key={lot.id}
+                className={`lot ${isSel ? 'selected' : ''} ${idx.length ? '' : 'disallowed'}`}
+                transform={`translate(${p.x} ${p.y})`}
+                onClick={() => tap(lot.id)}
+                role="button"
+                tabIndex={0}
+                aria-label={`${lot.name}: ${idx.length ? `${free} open for you` : 'not valid for your permit'}`}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(lot.id)}
+              >
+                <circle r={isSel ? 9 : 7} fill={idx.length ? color : '#eceef2'} stroke="#fff" strokeWidth="2.5" className="lot-shape" />
+                {lot.garage && <rect x="-2.5" y="-2.5" width="5" height="5" rx="1" fill="#fff" opacity=".85" />}
+                <g transform="translate(0 -20)" className="lot-pin">
+                  <rect x="-16" y="-10" width="32" height="19" rx="9.5" fill="#fff" stroke={color} strokeWidth="2" />
+                  <text textAnchor="middle" y="4" className="lot-count">
+                    {idx.length ? free : '–'}
+                  </text>
+                </g>
               </g>
-            </g>
-          )
-        })}
+            )
+          })}
 
-        {/* You are here */}
-        <circle cx={ME.x} cy={ME.y} r="16" fill="#4a7bf7" opacity=".18" className="pulse" />
-        <circle cx={ME.x} cy={ME.y} r="7" fill="#4a7bf7" stroke="#fff" strokeWidth="3" />
-      </g>
-    </svg>
+          {/* You are here */}
+          <circle cx={me.x} cy={me.y} r="16" fill="#4a7bf7" opacity=".18" className="pulse" />
+          <circle cx={me.x} cy={me.y} r="7" fill="#4a7bf7" stroke="#fff" strokeWidth="3" />
+        </g>
+      </svg>
+      <div className="map-credit">© OpenStreetMap contributors</div>
+    </div>
   )
 }
 
 function Route({ lot }: { lot: Lot }) {
-  const tx = lot.x + lot.w / 2
-  const ty = lot.y + lot.h / 2
-  // Down Lasuen St to the nearest east–west street, across, then into the lot.
-  const roadY = EW.reduce((best, y) => (Math.abs(y - ty) < Math.abs(best - ty) ? y : best))
-  const d = `M${ME.x} ${ME.y} L196 ${roadY} L${tx} ${roadY} L${tx} ${ty}`
+  const r = ROUTES[lot.id]
+  const target = at(lot.lat, lot.lng)
+  const me = at(ME.lat, ME.lng)
+  const line = r ? r.pts.map(([la, lo]) => at(la, lo)) : []
+  const d = 'M' + [me, ...line, target].map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L')
   return (
     <g>
       <path d={d} stroke="#2f9e45" strokeWidth="9" fill="none" strokeLinejoin="round" strokeLinecap="round" opacity=".25" />

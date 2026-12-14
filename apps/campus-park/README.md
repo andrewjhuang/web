@@ -20,7 +20,7 @@ From Stanford Transportation's [permit FAQ](https://transportation.stanford.edu/
 
 The panel beside the phone drives the simulation: a time-of-day slider and weekday/weekend toggle change both demand (`targetOccupancy` in `src/data.ts`) and which rules are in force, "Fill my destination" demos the reroute, and the sensor feed shows each space changing (`src/sensors.ts`).
 
-Lot names are Stanford's and placed in roughly the right part of campus, but the map is schematic. The mix of zones in each lot and all capacities are estimates, and occupancy is simulated.
+Lots sit at their real OpenStreetMap locations on an OSM basemap (rendered once into `public/campus-map.jpg`), and directions follow real roads (OSRM, precomputed in `src/routes.ts`). The mix of zones in each lot and all capacities are estimates, and occupancy is simulated.
 
 ```bash
 npm install

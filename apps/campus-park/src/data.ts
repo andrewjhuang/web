@@ -1,3 +1,5 @@
+import { ROUTES } from './routes'
+
 /**
  * Permit rules, prices and enforcement hours follow Stanford Transportation's
  * permit FAQ and enforcement pages (rates effective Sept 1, 2026). Lot
@@ -112,11 +114,9 @@ export type Lot = {
   name: string
   address: string
   zones: ZoneBlock[]
-  /** Map position (SVG units) and footprint. */
-  x: number
-  y: number
-  w: number
-  h: number
+  /** Location (WGS84), from OpenStreetMap. */
+  lat: number
+  lng: number
   /** How busy this lot gets relative to campus-wide demand. */
   demand: number
   garage?: boolean
@@ -125,16 +125,16 @@ export type Lot = {
 }
 
 export const LOTS: Lot[] = [
-  { id: 'oval', name: 'Oval', address: 'Palm Dr at the Oval', zones: [{ zone: 'A', count: 26 }], x: 216, y: 168, w: 34, h: 18, demand: 1.1, commuterEnd: 18 },
-  { id: 'galvez', name: 'Galvez Lot', address: 'Galvez St', zones: [{ zone: 'C', count: 90 }, { zone: 'P', count: 40 }], x: 262, y: 74, w: 72, h: 30, demand: 0.95 },
-  { id: 'roble', name: 'Roble Field Garage', address: '320 Panama St', zones: [{ zone: 'A', count: 110 }, { zone: 'C', count: 130 }, { zone: 'P', count: 80 }, { zone: 'MC', count: 12 }], x: 92, y: 376, w: 56, h: 46, demand: 0.98, garage: true },
-  { id: 'tresidder', name: 'Tresidder Lot (L-39)', address: '459 Lagunita Dr', zones: [{ zone: 'P', count: 50 }, { zone: 'A', count: 30 }, { zone: 'C', count: 20 }], x: 176, y: 424, w: 56, h: 28, demand: 1.0 },
-  { id: 'wilbur-garage', name: 'Wilbur Field Garage', address: '560 Wilbur Dr', zones: [{ zone: 'A', count: 130 }, { zone: 'C', count: 120 }, { zone: 'P', count: 60 }, { zone: 'MC', count: 10 }], x: 300, y: 368, w: 58, h: 46, demand: 0.9, garage: true },
-  { id: 'wilbur', name: 'Wilbur Lot', address: '658 Escondido Rd', zones: [{ zone: 'EA', count: 44 }], x: 300, y: 232, w: 48, h: 24, demand: 0.95 },
-  { id: 'branner', name: 'Branner Lot', address: '659 Escondido Rd', zones: [{ zone: 'EA', count: 21 }], x: 292, y: 294, w: 44, h: 22, demand: 1.08 },
-  { id: 'cowell', name: 'Cowell Cluster Lot 1', address: '625 Mayfield Ave', zones: [{ zone: 'EA', count: 48 }], x: 298, y: 466, w: 44, h: 26, demand: 0.9 },
-  { id: 'evgr', name: 'EVGR-A Lot', address: 'Escondido Village', zones: [{ zone: 'ES', count: 34, shared: true }, { zone: 'EVF', count: 14 }], x: 252, y: 546, w: 62, h: 28, demand: 0.95 },
-  { id: 'govco', name: "Governor's Corner Lot", address: 'Santa Teresa St', zones: [{ zone: 'WE', count: 50 }], x: 30, y: 232, w: 34, h: 26, demand: 0.9 },
+  { id: 'oval', name: 'Oval', address: 'Palm Dr at the Oval', zones: [{ zone: 'A', count: 26 }], lat: 37.42975, lng: -122.16905, demand: 1.1, commuterEnd: 18 },
+  { id: 'galvez', name: 'Galvez Lot', address: 'Galvez St', zones: [{ zone: 'C', count: 90 }, { zone: 'P', count: 40 }], lat: 37.43341, lng: -122.16487, demand: 0.95 },
+  { id: 'roble', name: 'Roble Field Garage', address: '320 Panama St', zones: [{ zone: 'A', count: 110 }, { zone: 'C', count: 130 }, { zone: 'P', count: 80 }, { zone: 'MC', count: 12 }], lat: 37.42633, lng: -122.17596, demand: 0.98, garage: true },
+  { id: 'tresidder', name: 'Tresidder Lot (L-39)', address: '459 Lagunita Dr', zones: [{ zone: 'P', count: 50 }, { zone: 'A', count: 30 }, { zone: 'C', count: 20 }], lat: 37.4231, lng: -122.17058, demand: 1.0 },
+  { id: 'wilbur-garage', name: 'Wilbur Field Garage', address: '560 Wilbur Dr', zones: [{ zone: 'A', count: 130 }, { zone: 'C', count: 120 }, { zone: 'P', count: 60 }, { zone: 'MC', count: 10 }], lat: 37.42308, lng: -122.16409, demand: 0.9, garage: true },
+  { id: 'wilbur', name: 'Wilbur Lot', address: '658 Escondido Rd', zones: [{ zone: 'EA', count: 44 }], lat: 37.4246, lng: -122.16262, demand: 0.95 },
+  { id: 'branner', name: 'Branner Lot', address: '659 Escondido Rd', zones: [{ zone: 'EA', count: 21 }], lat: 37.42545, lng: -122.16228, demand: 1.08 },
+  { id: 'cowell', name: 'Cowell Cluster Lot 1', address: '625 Mayfield Ave', zones: [{ zone: 'EA', count: 48 }], lat: 37.41961, lng: -122.16579, demand: 0.9 },
+  { id: 'evgr', name: 'EVGR-A Lot', address: 'Escondido Village', zones: [{ zone: 'ES', count: 34, shared: true }, { zone: 'EVF', count: 14 }], lat: 37.4202, lng: -122.1607, demand: 0.95 },
+  { id: 'govco', name: "Governor's Corner Lot", address: 'Santa Teresa St', zones: [{ zone: 'WE', count: 50 }], lat: 37.42518, lng: -122.17961, demand: 0.9 },
 ]
 
 export const capacity = (lot: Lot) => lot.zones.reduce((n, z) => n + z.count, 0)
@@ -194,17 +194,21 @@ export function usableIndices(permit: Permit, lot: Lot, hour: number, weekend: b
   return out
 }
 
-/** Where "you" are: the Main Quad. */
-export const ME = { x: 196, y: 318 }
+/** Where "you" are: Palm Drive at the Oval, by the Main Quad. */
+export const ME = { lat: 37.4291, lng: -122.1697 }
 
+/** Straight-line distance from you, in miles. */
 export function distanceMi(lot: Lot) {
-  const dx = lot.x + lot.w / 2 - ME.x
-  const dy = lot.y + lot.h / 2 - ME.y
-  return Math.max(0.1, Math.round(Math.hypot(dx, dy) * 0.0042 * 10) / 10)
+  const r = Math.PI / 180
+  const dLat = (lot.lat - ME.lat) * r
+  const dLng = (lot.lng - ME.lng) * r
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(ME.lat * r) * Math.cos(lot.lat * r) * Math.sin(dLng / 2) ** 2
+  const mi = 3958.8 * 2 * Math.asin(Math.sqrt(a))
+  return Math.max(0.1, Math.round(mi * 10) / 10)
 }
 
-/** Rough drive time on campus roads at ~12 mph. */
-export const driveMin = (lot: Lot) => Math.max(1, Math.round(distanceMi(lot) * 5))
+/** Drive time along the real route (campus one-ways make some trips long) at ~15 mph. */
+export const driveMin = (lot: Lot) => Math.max(1, Math.round(((ROUTES[lot.id]?.m ?? distanceMi(lot) * 1609) / 1609) * 4))
 
 const rise = (h: number, at: number, k = 2) => 1 / (1 + Math.exp(-(h - at) * k))
 const fall = (h: number, at: number, k = 1.2) => 1 / (1 + Math.exp((h - at) * k))

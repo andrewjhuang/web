@@ -1222,3 +1222,34 @@ input[type='range'] {
 .embed-compact .page.split {
   grid-template-columns: auto;
 }
+
+/* Real basemap: draggable, with attribution. */
+.map-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.map {
+  touch-action: none;
+  cursor: grab;
+}
+
+.map.dragging {
+  cursor: grabbing;
+}
+
+.map.dragging .pan {
+  transition: none;
+}
+
+.map-credit {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 8px;
+  color: #6b6f7a;
+  background: rgba(255, 255, 255, 0.75);
+  padding: 1px 4px;
+  border-radius: 3px;
+  pointer-events: none;
+}
