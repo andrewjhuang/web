@@ -22,7 +22,6 @@ export function Title({ onStart, onBehind }: { onStart: () => void; onBehind: ()
           </svg>
         ))}
       </div>
-      <p className="kicker">StartX · Stanford Research Park · 2025</p>
       <h1 className="big">
         I Scream
         <br />
