@@ -8,7 +8,11 @@ import { ListView, LotSheet, NavPanel, OpenParkingNote, ProfileView, SearchBar, 
 type Tab = 'list' | 'map' | 'profile'
 type Nav = { lotId: string; spot: number | null; notice: string | null }
 
-const embed = new URLSearchParams(window.location.search).has('embed')
+const params = new URLSearchParams(window.location.search)
+const embed = params.has('embed')
+// `?embed&split`: phone on the left, simulator on the right, no title or intro (the host page has its own).
+const split = embed && params.has('split')
+if (split) document.documentElement.classList.add('split-mode')
 
 export default function App() {
   const [hour, setHour] = useState(8.5)
@@ -66,7 +70,7 @@ export default function App() {
   const mapMatch = q ? LOTS.find((l) => l.name.toLowerCase().includes(q)) : null
 
   return (
-    <div className={`page ${embed ? 'embed' : ''}`}>
+    <div className={`page ${embed ? 'embed' : ''} ${split ? 'split' : ''}`}>
       <aside className="side">
         <div className="brand">
           <img src="/icon.svg" alt="" width={64} height={64} />

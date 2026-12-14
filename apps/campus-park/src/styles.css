@@ -1194,3 +1194,31 @@ input[type='range'] {
   padding: 0;
   gap: 0;
 }
+
+/* Split embed (`?embed&split`): phone first, simulator beside it, no title or intro. */
+.split-mode body {
+  background: transparent;
+}
+
+.page.split {
+  grid-template-columns: auto minmax(280px, 360px);
+  align-items: center;
+  gap: 40px;
+}
+
+.page.split .phone {
+  order: 1;
+}
+
+.page.split .side {
+  order: 2;
+}
+
+.page.split .brand,
+.page.split .intro {
+  display: none;
+}
+
+.embed-compact .page.split {
+  grid-template-columns: auto;
+}
