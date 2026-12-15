@@ -132,8 +132,9 @@ export const LOTS: Lot[] = [
   { id: 'wilbur-garage', name: 'Wilbur Field Garage', address: '560 Wilbur Dr', zones: [{ zone: 'A', count: 130 }, { zone: 'C', count: 120 }, { zone: 'P', count: 60 }, { zone: 'MC', count: 10 }], lat: 37.42308, lng: -122.16409, demand: 0.9, garage: true },
   { id: 'wilbur', name: 'Wilbur Lot', address: '658 Escondido Rd', zones: [{ zone: 'EA', count: 44 }], lat: 37.4246, lng: -122.16262, demand: 0.95 },
   { id: 'branner', name: 'Branner Lot', address: '659 Escondido Rd', zones: [{ zone: 'EA', count: 21 }], lat: 37.42545, lng: -122.16228, demand: 1.08 },
-  { id: 'cowell', name: 'Cowell Cluster Lot 1', address: '625 Mayfield Ave', zones: [{ zone: 'EA', count: 48 }], lat: 37.41961, lng: -122.16579, demand: 0.9 },
-  { id: 'evgr', name: 'EVGR-A Lot', address: 'Escondido Village', zones: [{ zone: 'ES', count: 34, shared: true }, { zone: 'EVF', count: 14 }], lat: 37.4202, lng: -122.1607, demand: 0.95 },
+  { id: 'cowell-61', name: 'Cowell Lot (L-61)', address: 'Vaden / Cowell, Campus Dr E', zones: [{ zone: 'EA', count: 24 }], lat: 37.42162, lng: -122.16364, demand: 0.9 },
+  { id: 'cowell-65', name: 'Cowell Lot (L-65)', address: 'Cowell Ln at Bowdoin Ln', zones: [{ zone: 'EA', count: 24 }], lat: 37.42225, lng: -122.16434, demand: 0.9 },
+  { id: 'evgr', name: 'EVGR-A Lot', address: '737 Escondido Rd', zones: [{ zone: 'ES', count: 34, shared: true }, { zone: 'EVF', count: 14 }], lat: 37.4242, lng: -122.15997, demand: 0.95 },
   { id: 'govco', name: "Governor's Corner Lot", address: 'Santa Teresa St', zones: [{ zone: 'WE', count: 50 }], lat: 37.42518, lng: -122.17961, demand: 0.9 },
 ]
 
