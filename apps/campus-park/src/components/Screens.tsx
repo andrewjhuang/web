@@ -328,7 +328,8 @@ export function ProfileView({
           <strong>{info.name}</strong>
           {info.monthly && (
             <span className="price">
-              {info.daily}/day · {info.monthly}/mo
+              <span>{info.daily}/day</span>
+              <span>{info.monthly}/mo</span>
             </span>
           )}
         </div>

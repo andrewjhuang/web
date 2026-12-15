@@ -76,11 +76,10 @@ export const PERMITS: Record<Permit, PermitInfo> = {
     name: 'Commuter C',
     short: 'C',
     group: 'Commuter',
-    who: 'Faculty, staff, sponsored affiliates, commuting students (hospital staff hired before 1/1/2023)',
+    who: 'Faculty, staff, sponsored affiliates, commuting students',
     validIn: "'C' and shared residential spaces",
     daily: '$8.25',
     monthly: '$46',
-    note: 'Cheaper, farther out, and fills by mid-morning.',
   },
   MC: {
     name: 'Motorcycle',
