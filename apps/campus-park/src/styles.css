@@ -1253,3 +1253,8 @@ input[type='range'] {
   border-radius: 3px;
   pointer-events: none;
 }
+
+/* In the split embed the iframe edge clips the phone's drop shadow into a grey box, so drop it. */
+.page.split .phone {
+  box-shadow: none;
+}
